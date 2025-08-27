@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Jogo do Bloco</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      text-align: center;
+      margin: 20px;
+      transition: background 0.5s ease;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: #eee;
+    }
+
+    body.ice-theme {
+      background: linear-gradient(135deg, #003366, #66ccff);
+      color: #fff;
+    }
+
+    body.hell-theme {
+      background: linear-gradient(135deg, #4d0000, #ff3300);
+      color: #fff;
+    }
+
+    h1 {
+      text-shadow: 2px 2px 6px #000000bb;
+    }
+
+    #levelDisplay {
+      font-size: 18px;
+      margin-bottom: 10px;
+      font-weight: 600;
+      color: #ffd700;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    #gameArea {
+      width: 600px;
+      height: 120px;
+      margin: 20px auto;
+      position: relative;
+      border-radius: 12px;
+      box-shadow: 0 0 20px #66ff66aa;
+      background: linear-gradient(90deg, #003300 0%, #006600 100%);
+      overflow: hidden;
+      border: 4px solid #66ff66;
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    body.ice-theme #gameArea {
+      background: linear-gradient(90deg, #cce6ff, #003366);
+      box-shadow: 0 0 20px #99ccff;
+      border: 4px solid #66ccff;
+    }
+
+    body.hell-theme #gameArea {
+      background: linear-gradient(90deg, #990000, #ff3300);
+      box-shadow: 0 0 20px #ff6666;
+      border: 4px solid #ff3333;
+    }
+
+    #greenZone {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      background: radial-gradient(circle, #a0ff88, #208020);
+      box-shadow: 0 0 15px #7fff00;
+      border-radius: 0 12px 12px 0;
+      transition: all 0.3s ease;
+    }
+
+    body.ice-theme #greenZone {
+      background: radial-gradient(circle, #e0f7ff, #3399ff);
+      box-shadow: 0 0 15px #99ccff;
+    }
+
+    body.hell-theme #greenZone {
+      background: radial-gradient(circle, #ffaaaa, #ff0000);
+      box-shadow: 0 0 15px #ff4444;
+    }
+
+    #movingBlock {
+      position: absolute;
+      top: 30px;
+      width: 50px;
+      height: 60px;
+      background: linear-gradient(135deg, #ff6f61, #d84315);
+      border-radius: 16px;
+      box-shadow: 0 0 10px #ff3b00;
+      transition: background 0.3s ease;
+    }
+
+    body.ice-theme #movingBlock {
+      background: linear-gradient(135deg, #66ccff, #003366);
+      box-shadow: 0 0 10px #003366;
+    }
+
+    body.hell-theme #movingBlock {
+      background: linear-gradient(135deg, #ff4444, #990000);
+      box-shadow: 0 0 10px #ff0000;
+    }
+
+    #message {
+      font-size: 22px;
+      margin-top: 20px;
+      min-height: 28px;
+      font-weight: bold;
+      text-shadow: 1px 1px 3px #000000aa;
+    }
+
+    #restartBtn, #stopBtn {
+      padding: 12px 24px;
+      font-size: 18px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-top: 15px;
+      transition: background-color 0.3s ease;
+      color: #fff;
+    }
+
+    #restartBtn {
+      background-color: #44bb44;
+      box-shadow: 0 0 10px #44bb44cc;
+      display: none;
+    }
+
+    #restartBtn:hover {
+      background-color: #339933;
+    }
+
+    #stopBtn {
+      background-color: #000;
+      box-shadow: 0 0 10px #000;
+    }
+
+    #stopBtn:hover {
+      background-color: #222;
+    }
+  </style>
+</head>
+<body>
+  <h1>Jogo do Bloco</h1>
+  <div id="levelDisplay">Nível: 1</div>
+  <div id="gameArea">
+    <div id="greenZone"></div>
+    <div id="movingBlock"></div>
+  </div>
+  <div id="message">✅ Pare no verde</div>
+  <button id="stopBtn">⏹️ Parar</button><br />
+  <button id="restartBtn">🔁 Reiniciar</button>
+
+  <script>
+    const movingBlock = document.getElementById("movingBlock");
+    const message = document.getElementById("message");
+    const restartBtn = document.getElementById("restartBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const levelDisplay = document.getElementById("levelDisplay");
+    const greenZone = document.getElementById("greenZone");
+    const body = document.body;
+
+    const gameAreaWidth = 600;
+    const blockWidth = 50;
+
+    let position = (gameAreaWidth - blockWidth) / 2;
+    let speed = 5;
+    let animationId;
+    let running = true;
+    let level = 1;
+
+    function moveBlock() {
+      if (!running) return;
+
+      position += speed;
+
+      if (position + blockWidth >= gameAreaWidth || position <= 0) {
+        speed = -speed;
+      }
+
+      movingBlock.style.left = position + "px";
+      animationId = requestAnimationFrame(moveBlock);
+    }
+
+    function stopBlock() {
+      if (!running) return;
+      running = false;
+      cancelAnimationFrame(animationId);
+
+      const center = position + blockWidth / 2;
+      const zoneStart = parseInt(greenZone.style.left);
+      const zoneWidth = parseInt(greenZone.style.width);
+      const zoneEnd = zoneStart + zoneWidth;
+
+      if (center >= zoneStart && center <= zoneEnd) {
+        if (level < 15) {
+          level++;
+          levelDisplay.textContent = `Nível: ${level}`;
+          updateTheme();
+          message.textContent = getLevelMessage();
+
+          speed = (speed > 0 ? 1 : -1) * (5 + level);
+          setTimeout(() => resetLevel(), 1500);
+        } else {
+          message.textContent = `🏆 Você sobreviveu ao inferno e venceu todos os níveis!`;
+          restartBtn.style.display = "inline-block";
+        }
+      } else {
+        message.textContent = "❌ Errou! Tente novamente!";
+        restartBtn.style.display = "inline-block";
+      }
+    }
+
+    function getLevelMessage() {
+      if (level >= 10) return "🔥 Pare no vermelho";
+      if (level >= 6) return "❄️ Pare no azul";
+      return "✅ Pare no verde";
+    }
+
+    function updateTheme() {
+      body.classList.remove("ice-theme", "hell-theme");
+
+      if (level >= 10) {
+        body.classList.add("hell-theme");
+      } else if (level >= 6) {
+        body.classList.add("ice-theme");
+      }
+    }
+
+    function alterarZonaVerde() {
+      const width = Math.floor(Math.random() * 61) + 40;
+      const left = Math.floor(Math.random() * (gameAreaWidth - width));
+      greenZone.style.width = width + "px";
+      greenZone.style.left = left + "px";
+    }
+
+    function resetLevel() {
+      position = (gameAreaWidth - blockWidth) / 2;
+      movingBlock.style.left = position + "px";
+      running = true;
+      message.textContent = getLevelMessage();
+      alterarZonaVerde();
+      animationId = requestAnimationFrame(moveBlock);
+    }
+
+    function reiniciarJogo() {
+      level = 1;
+      speed = 5;
+      levelDisplay.textContent = `Nível: ${level}`;
+      position = (gameAreaWidth - blockWidth) / 2;
+      running = true;
+      message.textContent = getLevelMessage();
+      restartBtn.style.display = "none";
+      body.classList.remove("ice-theme", "hell-theme");
+      alterarZonaVerde();
+      movingBlock.style.left = position + "px";
+      animationId = requestAnimationFrame(moveBlock);
+    }
+
+    stopBtn.addEventListener("click", stopBlock);
+    restartBtn.addEventListener("click", reiniciarJogo);
+
+    // Inicialização
+    alterarZonaVerde();
+    movingBlock.style.left = position + "px";
+    message.textContent = getLevelMessage();
+    animationId = requestAnimationFrame(moveBlock);
+  </script>
+</body>
+</html>
